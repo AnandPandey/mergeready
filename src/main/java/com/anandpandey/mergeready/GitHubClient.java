@@ -20,7 +20,7 @@ public class GitHubClient {
     }
 
     record PullResponse(@JsonProperty("number") int number, String title, User user,
-                        boolean draft, List<Label> labels) {
+                        boolean draft, List<Label> labels, String body) {
     }
 
     private final RestClient http;
@@ -47,7 +47,7 @@ public class GitHubClient {
         }
         return pulls.stream()
                 .map(p -> new PullRequest(p.number(), p.title(), p.user().login(), p.draft(),
-                        p.labels().stream().map(Label::name).toList()))
+                        p.labels().stream().map(Label::name).toList(), p.body()))
                 .toList();
     }
 }

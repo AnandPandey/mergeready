@@ -3,8 +3,9 @@
 Lists the open pull requests of a GitHub repository that are not yet labelled for
 Winter of Code Social (WOCS), so the labels can be added before merging.
 
-A pull request passes when it has the `wocs` label and exactly one of
-`level 1`, `level 2` or `level 3`.
+A pull request passes when it has the `wocs` label, exactly one of
+`level 1`, `level 2` or `level 3`, and a description that links an issue
+(for example `Closes #12` or `Part of #6`).
 
 ## Run it
 
@@ -47,6 +48,6 @@ Without a token GitHub allows 60 requests an hour. To raise the limit, set the
 
 ## Current limits
 
-- `ready` covers labels only. Reviews, requested changes and CI results are not checked.
+- `ready` covers labels and the issue link. Reviews, requested changes and CI results are not checked..
 - Draft pull requests are skipped.
 - Only the first 100 open pull requests are read.
