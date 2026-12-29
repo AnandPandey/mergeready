@@ -1,0 +1,45 @@
+package com.anandpandey.mergeready;
+
+import java.util.List;
+import java.util.regex.Pattern;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+public class ReadinessController {
+
+    public record Report(int number, String title, String author, boolean ready, List<String> problems) {
+    }
+
+    private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_.-]{1,100}");
+
+    private final GitHubClient github;
+
+    public ReadinessController(GitHubClient github) {
+        this.github = github;
+    }
+
+    @GetMapping("/api/repos/{owner}/{repo}/readiness")
+    public List<Report> readiness(@PathVariable String owner, @PathVariable String repo) {
+        if (!NAME.matcher(owner).matches() || !NAME.matcher(repo).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid repository name");
+        }
+        try {
+            return github.openPullRequests(owner, repo).stream()
+                    .filter(pr -> !pr.draft())
+                    .map(pr -> {
+                        List<String> problems = ReadinessRules.problems(pr);
+                        return new Report(pr.number(), pr.title(), pr.author(), problems.isEmpty(), problems);
+                    })
+                    .toList();
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "repository not found");
+        } catch (HttpClientErrorException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "GitHub refused the request");
+        }
+    }
+}
