@@ -48,6 +48,6 @@ Without a token GitHub allows 60 requests an hour. To raise the limit, set the
 
 ## Current limits
 
-- `ready` covers labels and the issue link. Reviews, requested changes and CI results are not checked..
+- `ready` covers labels and the issue link. Reviews, requested changes and CI results are not checked.
 - Draft pull requests are skipped.
-- Only the first 100 open pull requests are read.
+- At most 1000 open pull requests are read (10 pages). Each page counts towards GitHub's rate limit.
