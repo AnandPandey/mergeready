@@ -27,7 +27,7 @@ class ReadinessControllerTest {
         };
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> new ReadinessController(limited, new ReadinessRules("wocs", Set.of("level 1"))).readiness("someone", "repo"));
+                () -> new ReadinessController(limited, new ReadinessRules("wocs", Set.of("level 1")), true).readiness("someone", "repo"));
 
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, error.getStatusCode());
     }
@@ -49,9 +49,31 @@ class ReadinessControllerTest {
         ReadinessRules rules = new ReadinessRules("wocs", Set.of("level 1"));
 
         ReadinessController.Report report =
-                new ReadinessController(github, rules).readiness("someone", "repo").get(0);
+                new ReadinessController(github, rules, true).readiness("someone", "repo").get(0);
 
         assertEquals(List.of("changes requested by asha"), report.problems());
         assertEquals(false, report.ready());
+    }
+
+    @Test
+    void labelledPullRequestWithoutAnApprovalIsNotReady() {
+        GitHubClient github = new GitHubClient("") {
+            @Override
+            public List<PullRequest> openPullRequests(String owner, String repo) {
+                return List.of(new PullRequest(7, "title", "someone", false,
+                        List.of("wocs", "level 1"), "Closes #1"));
+            }
+
+            @Override
+            public List<Review> reviews(String owner, String repo, int number) {
+                return List.of();
+            }
+        };
+        ReadinessRules rules = new ReadinessRules("wocs", Set.of("level 1"));
+
+        ReadinessController.Report report =
+                new ReadinessController(github, rules, true).readiness("someone", "repo").get(0);
+
+        assertEquals(List.of("no approving review"), report.problems());
     }
 }
