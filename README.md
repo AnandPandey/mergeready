@@ -15,7 +15,9 @@ You need Java 17 or newer.
 ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
 
-Then open:
+Then open <http://localhost:8080> and type a repository as `owner/name`.
+
+The same data is available as JSON:
 
 ```
 http://localhost:8080/api/repos/{owner}/{repo}/readiness
