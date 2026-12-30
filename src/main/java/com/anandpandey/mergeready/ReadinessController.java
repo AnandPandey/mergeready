@@ -2,6 +2,7 @@ package com.anandpandey.mergeready;
 
 import java.util.List;
 import java.util.regex.Pattern;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,7 +40,20 @@ public class ReadinessController {
         } catch (HttpClientErrorException.NotFound e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "repository not found");
         } catch (HttpClientErrorException e) {
+            if (isRateLimit(e)) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                        "GitHub's rate limit is reached. Wait a while, or set GITHUB_TOKEN and restart.");
+            }
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "GitHub refused the request");
         }
+    }
+
+    private static boolean isRateLimit(HttpClientErrorException e) {
+        HttpHeaders headers = e.getResponseHeaders();
+        return RateLimit.isReached(
+                e.getStatusCode().value(),
+                headers == null ? null : headers.getFirst("x-ratelimit-remaining"),
+                headers == null ? null : headers.getFirst(HttpHeaders.RETRY_AFTER),
+                e.getResponseBodyAsString());
     }
 }
