@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -26,7 +27,7 @@ class ReadinessControllerTest {
         };
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> new ReadinessController(limited).readiness("someone", "repo"));
+                () -> new ReadinessController(limited, new ReadinessRules("wocs", Set.of("level 1"))).readiness("someone", "repo"));
 
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, error.getStatusCode());
     }

@@ -20,8 +20,11 @@ public class ReadinessController {
 
     private final GitHubClient github;
 
-    public ReadinessController(GitHubClient github) {
+    private final ReadinessRules rules;
+
+    public ReadinessController(GitHubClient github, ReadinessRules rules) {
         this.github = github;
+        this.rules = rules;
     }
 
     @GetMapping("/api/repos/{owner}/{repo}/readiness")
@@ -33,7 +36,7 @@ public class ReadinessController {
             return github.openPullRequests(owner, repo).stream()
                     .filter(pr -> !pr.draft())
                     .map(pr -> {
-                        List<String> problems = ReadinessRules.problems(pr);
+                        List<String> problems = rules.problems(pr);
                         return new Report(pr.number(), pr.title(), pr.author(), problems.isEmpty(), problems);
                     })
                     .toList();
