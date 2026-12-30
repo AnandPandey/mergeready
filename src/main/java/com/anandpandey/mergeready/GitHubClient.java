@@ -23,6 +23,9 @@ public class GitHubClient {
                         boolean draft, List<Label> labels, String body) {
     }
 
+    private static final int PAGE_SIZE = 100; // the most GitHub returns in one page
+    private static final int MAX_PAGES = 10;
+
     private final RestClient http;
 
     public GitHubClient(@Value("${GITHUB_TOKEN:}") String token) {
@@ -36,18 +39,20 @@ public class GitHubClient {
         this.http = builder.build();
     }
 
-    /** Returns up to 100 open pull requests. Reading further pages is a later step. */
+    /** Returns up to 1000 open pull requests. */
     public List<PullRequest> openPullRequests(String owner, String repo) {
-        List<PullResponse> pulls = http.get()
-                .uri("/repos/{owner}/{repo}/pulls?state=open&per_page=100", owner, repo)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<PullResponse>>() { });
-        if (pulls == null) {
-            return List.of();
-        }
-        return pulls.stream()
+        return Pages.readAll(page -> onePage(owner, repo, page), PAGE_SIZE, MAX_PAGES).stream()
                 .map(p -> new PullRequest(p.number(), p.title(), p.user().login(), p.draft(),
                         p.labels().stream().map(Label::name).toList(), p.body()))
                 .toList();
+    }
+
+    private List<PullResponse> onePage(String owner, String repo, int page) {
+        List<PullResponse> pulls = http.get()
+                .uri("/repos/{owner}/{repo}/pulls?state=open&per_page={size}&page={page}",
+                        owner, repo, PAGE_SIZE, page)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<PullResponse>>() { });
+        return pulls == null ? List.of() : pulls;
     }
 }
