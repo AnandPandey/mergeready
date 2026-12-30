@@ -46,6 +46,9 @@ Without a token GitHub allows 60 requests an hour. To raise the limit, set the
 | `GitHubClient` | reads pull requests from the GitHub REST API |
 | `ReadinessRules` | the label rules, in plain Java |
 
+To use other labels, change `mergeready.required-label` and `mergeready.level-labels`
+in `src/main/resources/application.properties`.
+
 ## Current limits
 
 - `ready` covers labels and the issue link. Reviews, requested changes and CI results are not checked.

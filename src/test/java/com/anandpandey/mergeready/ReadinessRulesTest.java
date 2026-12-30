@@ -3,11 +3,15 @@ package com.anandpandey.mergeready;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ReadinessRulesTest {
+
+    private static final ReadinessRules RULES =
+            new ReadinessRules("wocs", Set.of("level 1", "level 2", "level 3"));
 
     private static PullRequest with(String... labels) {
         return new PullRequest(1, "title", "someone", false, List.of(labels), "Closes #1");
@@ -15,37 +19,37 @@ class ReadinessRulesTest {
 
     @Test
     void readyWithWocsAndOneLevel() {
-        assertEquals(List.of(), ReadinessRules.problems(with("wocs", "level 2", "bug")));
+        assertEquals(List.of(), RULES.problems(with("wocs", "level 2", "bug")));
     }
 
     @Test
     void reportsEverythingThatIsMissing() {
         assertEquals(List.of("missing the wocs label", "missing a level label"),
-                ReadinessRules.problems(with()));
+                RULES.problems(with()));
     }
 
     @Test
     void rejectsTwoLevels() {
         assertEquals(List.of("has more than one level label"),
-                ReadinessRules.problems(with("wocs", "level 1", "level 3")));
+                RULES.problems(with("wocs", "level 1", "level 3")));
     }
     
     @Test
     void reportsMissingIssueLink() {
         PullRequest pr = new PullRequest(1, "title", "someone", false,
               List.of("wocs", "level 1"), "Fixed a typo in the README");
-        assertEquals(List.of("does not link an issue"), ReadinessRules.problems(pr));
+        assertEquals(List.of("does not link an issue"), RULES.problems(pr));
     }
 
     @Test
     void reportsMissingDescription() {
         PullRequest pr = new PullRequest(1, "title", "someone", false,
               List.of("wocs", "level 1"), null);
-        assertEquals(List.of("does not link an issue"), ReadinessRules.problems(pr));
+        assertEquals(List.of("does not link an issue"), RULES.problems(pr));
     }
 
     private static List<String> problemsFor(String body) {
-        return ReadinessRules.problems(
+        return RULES.problems(
                 new PullRequest(1, "title", "someone", false, List.of("wocs", "level 1"), body));
     }
 
@@ -66,4 +70,19 @@ class ReadinessRulesTest {
     void rejectsTextThatIsNotAnIssueLink(String body) {
         assertEquals(List.of("does not link an issue"), problemsFor(body));
     }
+
+    @Test
+    void namesTheConfiguredLabelWhenItIsMissing() {
+        ReadinessRules rules = new ReadinessRules("gssoc", Set.of("easy", "hard"));
+        PullRequest pr = new PullRequest(1, "title", "someone", false, List.of("easy"), "Closes #1");
+        assertEquals(List.of("missing the gssoc label"), rules.problems(pr));
+    }
+
+    @Test
+    void acceptsTheConfiguredLevelLabels() {
+        ReadinessRules rules = new ReadinessRules("gssoc", Set.of("easy", "hard"));
+        PullRequest pr = new PullRequest(1, "title", "someone", false, List.of("gssoc","hard"), "Closes #1");
+        assertEquals(List.of(), rules.problems(pr));
+    }
+
 }
