@@ -3,6 +3,7 @@ package com.anandpandey.mergeready;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +24,11 @@ public class ReadinessController {
 
     private final ReadinessRules rules;
 
-    public ReadinessController(GitHubClient github, ReadinessRules rules) {
+    private final boolean requireApproval;
+
+    public ReadinessController(GitHubClient github, ReadinessRules rules,
+            @Value("${mergeready.require-approval}") boolean requireApproval) {
+        this.requireApproval = requireApproval;
         this.github = github;
         this.rules = rules;
     }
@@ -40,8 +45,12 @@ public class ReadinessController {
                         List<String> problems = new ArrayList<>(rules.problems(pr));
                         // Reviews cost one more request each, so read them only when the labels pass.
                         if (problems.isEmpty()) {
-                            Reviews.changesRequestedBy(github.reviews(owner, repo, pr.number()))
+                            List<Review> reviews = github.reviews(owner, repo, pr.number());
+                            Reviews.changesRequestedBy(reviews)
                                     .forEach(name -> problems.add("changes requested by " + name));
+                            if (problems.isEmpty() && requireApproval && !Reviews.isApproved(reviews)) {
+                                problems.add("no approving review");
+                            }
                         }
                         return new Report(pr.number(), pr.title(), pr.author(), problems.isEmpty(), problems);
                     })

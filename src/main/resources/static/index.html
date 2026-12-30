@@ -128,7 +128,7 @@
     link.target = "_blank";
     link.rel = "noopener";
     const chips = element("div", "", "chips");
-    const labels = report.ready ? ["Ready to merge"] : report.problems;
+    const labels = report.ready ? ["All checks passed"] : report.problems;
     chips.append(...labels.map(text => element("span", text, "chip")));
     item.append(link, element("p", `by ${report.author}`), chips);
     return item;

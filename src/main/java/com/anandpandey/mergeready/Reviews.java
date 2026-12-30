@@ -4,7 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Works out who is still asking for changes. Plain Java, so it is easy to test. */
+/** Works out what the reviews of a pull request say. Plain Java, so it is easy to test. */
 public final class Reviews {
 
     private Reviews() {
@@ -24,5 +24,18 @@ public final class Reviews {
             }
         }
         return List.copyOf(waiting);
+    }
+
+    /** True when at least one reviewer's latest decision is an approval. A comment changes nothing. */
+    public static boolean isApproved(List<Review> reviews) {
+        Set<String> approvers = new LinkedHashSet<>();
+        for (Review review : reviews) {
+            switch (review.state()) {
+                case "APPROVED" -> approvers.add(review.reviewer());
+                case "CHANGES_REQUESTED", "DISMISSED" -> approvers.remove(review.reviewer());
+                default -> { }
+            }
+        }
+        return !approvers.isEmpty();
     }
 }
