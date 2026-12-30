@@ -19,6 +19,9 @@ public class GitHubClient {
     record User(String login) {
     }
 
+    record ReviewResponse(User user, String state) {
+    }
+
     record PullResponse(@JsonProperty("number") int number, String title, User user,
                         boolean draft, List<Label> labels, String body) {
     }
@@ -45,6 +48,23 @@ public class GitHubClient {
                 .map(p -> new PullRequest(p.number(), p.title(), p.user().login(), p.draft(),
                         p.labels().stream().map(Label::name).toList(), p.body()))
                 .toList();
+    }
+
+    /** Returns the reviews of one pull request, oldest first. */
+    public List<Review> reviews(String owner, String repo, int number) {
+        return Pages.readAll(page -> oneReviewPage(owner, repo, number, page), PAGE_SIZE, MAX_PAGES).stream()
+                .filter(r -> r.user() != null) // the account was deleted
+                .map(r -> new Review(r.user().login(), r.state()))
+                .toList();
+    }
+
+    private List<ReviewResponse> oneReviewPage(String owner, String repo, int number, int page) {
+        List<ReviewResponse> reviews = http.get()
+                .uri("/repos/{owner}/{repo}/pulls/{number}/reviews?per_page={size}&page={page}",
+                        owner, repo, number, PAGE_SIZE, page)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<ReviewResponse>>() { });
+        return reviews == null ? List.of() : reviews;
     }
 
     private List<PullResponse> onePage(String owner, String repo, int page) {

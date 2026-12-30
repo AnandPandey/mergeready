@@ -1,5 +1,6 @@
 package com.anandpandey.mergeready;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpHeaders;
@@ -36,7 +37,12 @@ public class ReadinessController {
             return github.openPullRequests(owner, repo).stream()
                     .filter(pr -> !pr.draft())
                     .map(pr -> {
-                        List<String> problems = rules.problems(pr);
+                        List<String> problems = new ArrayList<>(rules.problems(pr));
+                        // Reviews cost one more request each, so read them only when the labels pass.
+                        if (problems.isEmpty()) {
+                            Reviews.changesRequestedBy(github.reviews(owner, repo, pr.number()))
+                                    .forEach(name -> problems.add("changes requested by " + name));
+                        }
                         return new Report(pr.number(), pr.title(), pr.author(), problems.isEmpty(), problems);
                     })
                     .toList();

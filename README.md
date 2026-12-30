@@ -51,6 +51,8 @@ in `src/main/resources/application.properties`.
 
 ## Current limits
 
-- `ready` covers labels and the issue link. Reviews, requested changes and CI results are not checked.
+- `ready` covers labels, the issue link and requested changes. It does not require an approval and
+  does not check CI results.
+- Reviews are read only for pull requests that pass the other checks, one or more requests each.
 - Draft pull requests are skipped.
 - At most 1000 open pull requests are read (10 pages). Each page counts towards GitHub's rate limit.

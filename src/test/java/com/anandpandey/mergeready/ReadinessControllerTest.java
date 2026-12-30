@@ -31,4 +31,27 @@ class ReadinessControllerTest {
 
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, error.getStatusCode());
     }
+
+    @Test
+    void labelledPullRequestWithRequestedChangesIsNotReady() {
+        GitHubClient github = new GitHubClient("") {
+            @Override
+            public List<PullRequest> openPullRequests(String owner, String repo) {
+                return List.of(new PullRequest(7, "title", "someone", false,
+                        List.of("wocs", "level 1"), "Closes #1"));
+            }
+
+            @Override
+            public List<Review> reviews(String owner, String repo, int number) {
+                return List.of(new Review("asha", "CHANGES_REQUESTED"));
+            }
+        };
+        ReadinessRules rules = new ReadinessRules("wocs", Set.of("level 1"));
+
+        ReadinessController.Report report =
+                new ReadinessController(github, rules).readiness("someone", "repo").get(0);
+
+        assertEquals(List.of("changes requested by asha"), report.problems());
+        assertEquals(false, report.ready());
+    }
 }
